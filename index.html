@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -213,6 +214,114 @@
             box-shadow: 0 5px 20px rgba(52, 152, 219, 0.4);
         }
 
+        /* Car Control Buttons */
+        .car-controls {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 107, 53, 0.2);
+        }
+
+        .control-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .car-control-btn {
+            background: linear-gradient(45deg, #2c3e50, #34495e);
+            color: white;
+            border: 2px solid #3498db;
+            padding: 15px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            min-width: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .car-control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(52, 152, 219, 0.4);
+            border-color: #2980b9;
+        }
+
+        .car-control-btn:active,
+        .car-control-btn.active {
+            transform: translateY(1px);
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            border-color: #e74c3c;
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.5);
+        }
+
+        .car-control-btn.active::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+            animation: pulse 0.6s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.2); }
+        }
+
+        @keyframes carBoost {
+            0% { transform: translateX(-50%) scale(1); }
+            100% { transform: translateX(-50%) scale(1.05); }
+        }
+
+        .center-btn {
+            background: linear-gradient(45deg, #27ae60, #2ecc71) !important;
+            border-color: #27ae60 !important;
+        }
+
+        .center-btn:hover {
+            border-color: #229954 !important;
+        }
+
+        .control-icon {
+            font-size: 1.5rem;
+            display: block;
+        }
+
+        .control-label {
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Control button responsiveness */
+        @media (max-width: 768px) {
+            .car-control-btn {
+                min-width: 70px;
+                padding: 12px 15px;
+            }
+            
+            .control-icon {
+                font-size: 1.3rem;
+            }
+            
+            .control-label {
+                font-size: 0.7rem;
+            }
+        }
+
         .stats {
             display: flex;
             justify-content: space-around;
@@ -378,6 +487,35 @@
                     <button class="control-btn" onclick="resetGame()">RESET</button>
                 </div>
 
+                <div class="car-controls">
+                    <div class="control-row">
+                        <button class="car-control-btn" id="upBtn">
+                            <span class="control-icon">⬆️</span>
+                            <span class="control-label">BOOST</span>
+                        </button>
+                    </div>
+                    <div class="control-row">
+                        <button class="car-control-btn" id="leftBtn">
+                            <span class="control-icon">⬅️</span>
+                            <span class="control-label">LEFT</span>
+                        </button>
+                        <button class="car-control-btn center-btn" id="centerBtn">
+                            <span class="control-icon">🎮</span>
+                            <span class="control-label">CENTER</span>
+                        </button>
+                        <button class="car-control-btn" id="rightBtn">
+                            <span class="control-icon">➡️</span>
+                            <span class="control-label">RIGHT</span>
+                        </button>
+                    </div>
+                    <div class="control-row">
+                        <button class="car-control-btn" id="downBtn">
+                            <span class="control-icon">⬇️</span>
+                            <span class="control-label">BRAKE</span>
+                        </button>
+                    </div>
+                </div>
+
                 <div class="stats">
                     <div class="stat-item">
                         <div class="stat-value" id="speed">0</div>
@@ -449,152 +587,36 @@
         let gameState = {
             isRunning: false,
             isPaused: false,
+            gameOver: false,
             score: 0,
-            speed: 0,
+            speed: 60,
             level: 1,
             obstacles: [],
             keys: {},
-            carPosition: 0
+            carPosition: 0,
+            maxCarPosition: 75,
+            minCarPosition: -75,
+            obstacleSpeed: 3,
+            lives: 3,
+            boostActive: false,
+            brakeActive: false
         };
 
         const canvas = document.getElementById('gameCanvas');
         const car = document.getElementById('playerCar');
         let animationFrame;
+        let lastObstacleTime = 0;
+
+        // Control button elements
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const upBtn = document.getElementById('upBtn');
+        const downBtn = document.getElementById('downBtn');
+        const centerBtn = document.getElementById('centerBtn');
 
         // Create floating particles
         function createParticles() {
             const particlesContainer = document.querySelector('.floating-particles');
             for (let i = 0; i < 20; i++) {
                 const particle = document.createElement('div');
-                particle.className = 'particle';
-                particle.style.left = Math.random() * 100 + '%';
-                particle.style.animationDelay = Math.random() * 6 + 's';
-                particle.style.animationDuration = (Math.random() * 3 + 3) + 's';
-                particlesContainer.appendChild(particle);
-            }
-        }
-
-        // Scroll to game section
-        function scrollToGame() {
-            document.getElementById('game').scrollIntoView({ behavior: 'smooth' });
-        }
-
-        // Game Functions
-        function startGame() {
-            if (!gameState.isRunning) {
-                gameState.isRunning = true;
-                gameState.isPaused = false;
-                gameLoop();
-            }
-        }
-
-        function pauseGame() {
-            gameState.isPaused = !gameState.isPaused;
-            if (!gameState.isPaused && gameState.isRunning) {
-                gameLoop();
-            }
-        }
-
-        function resetGame() {
-            gameState = {
-                isRunning: false,
-                isPaused: false,
-                score: 0,
-                speed: 0,
-                level: 1,
-                obstacles: [],
-                keys: {},
-                carPosition: 0
-            };
-            updateStats();
-            clearObstacles();
-            if (animationFrame) {
-                cancelAnimationFrame(animationFrame);
-            }
-        }
-
-        function updateStats() {
-            document.getElementById('speed').textContent = gameState.speed;
-            document.getElementById('score').textContent = gameState.score;
-            document.getElementById('level').textContent = gameState.level;
-        }
-
-        function createObstacle() {
-            if (Math.random() < 0.02) {
-                const obstacle = document.createElement('div');
-                obstacle.className = 'obstacle';
-                obstacle.style.left = (Math.random() * 150 + 25) + 'px';
-                canvas.appendChild(obstacle);
-                gameState.obstacles.push(obstacle);
-            }
-        }
-
-        function updateObstacles() {
-            gameState.obstacles.forEach((obstacle, index) => {
-                const currentTop = parseInt(obstacle.style.top) || -100;
-                obstacle.style.top = (currentTop + 5) + 'px';
-                
-                if (currentTop > 500) {
-                    obstacle.remove();
-                    gameState.obstacles.splice(index, 1);
-                    gameState.score += 10;
-                }
-            });
-        }
-
-        function clearObstacles() {
-            gameState.obstacles.forEach(obstacle => obstacle.remove());
-            gameState.obstacles = [];
-        }
-
-        function gameLoop() {
-            if (!gameState.isRunning || gameState.isPaused) return;
-
-            gameState.speed = Math.min(120 + gameState.level * 10, 200);
-            gameState.score += 1;
-            
-            if (gameState.score > 0 && gameState.score % 500 === 0) {
-                gameState.level++;
-            }
-
-            createObstacle();
-            updateObstacles();
-            updateStats();
-
-            animationFrame = requestAnimationFrame(gameLoop);
-        }
-
-        // Keyboard Controls
-        document.addEventListener('keydown', (e) => {
-            gameState.keys[e.key] = true;
-            
-            if (gameState.isRunning && !gameState.isPaused) {
-                if (e.key === 'ArrowLeft' && gameState.carPosition > -50) {
-                    gameState.carPosition -= 10;
-                    car.style.left = `calc(50% + ${gameState.carPosition}px)`;
-                }
-                if (e.key === 'ArrowRight' && gameState.carPosition < 50) {
-                    gameState.carPosition += 10;
-                    car.style.left = `calc(50% + ${gameState.carPosition}px)`;
-                }
-            }
-        });
-
-        document.addEventListener('keyup', (e) => {
-            gameState.keys[e.key] = false;
-        });
-
-        // Initialize
-        createParticles();
-        updateStats();
-
-        // Add some dynamic effects
-        setInterval(() => {
-            if (gameState.isRunning) {
-                const road = document.querySelector('.road');
-                road.style.animationDuration = (0.6 - gameState.level * 0.05) + 's';
-            }
-        }, 100);
-    </script>
-</body>
-</html>
+     
