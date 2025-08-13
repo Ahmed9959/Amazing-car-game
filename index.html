@@ -1,0 +1,600 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Racing Championship - Ultimate Car Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0c0c0c, #1a1a2e, #16213e);
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        header {
+            position: relative;
+            height: 100vh;
+            background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.6)), url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><rect fill="%23000" width="1200" height="800"/><path fill="%23333" d="M0 400c100-50 200-50 300 0s200 50 300 0 200-50 300 0 200 50 300 0v400H0z"/><circle fill="%23ff6b35" cx="200" cy="200" r="5"><animate attributeName="r" values="5;15;5" dur="2s" repeatCount="indefinite"/></circle><circle fill="%23f7931e" cx="800" cy="150" r="3"><animate attributeName="r" values="3;10;3" dur="1.5s" repeatCount="indefinite"/></circle><circle fill="%23ff6b35" cx="1000" cy="300" r="4"><animate attributeName="r" values="4;12;4" dur="1.8s" repeatCount="indefinite"/></circle></svg>');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .hero-content h1 {
+            font-size: 4.5rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #ff6b35, #f7931e, #ff6b35);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease infinite;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 30px rgba(255, 107, 53, 0.5);
+        }
+
+        .hero-content p {
+            font-size: 1.4rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+
+        .cta-button {
+            background: linear-gradient(45deg, #ff6b35, #f7931e);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(255, 107, 53, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(255, 107, 53, 0.5);
+        }
+
+        .cta-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .cta-button:hover::before {
+            left: 100%;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        /* Game Section */
+        .game-section {
+            padding: 80px 0;
+            background: rgba(0,0,0,0.8);
+        }
+
+        .game-container {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255, 107, 53, 0.2);
+        }
+
+        .game-canvas {
+            width: 100%;
+            height: 500px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 70%, #228B22 100%);
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .road {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 100%;
+            background: linear-gradient(to bottom, 
+                #333 0%, #333 49%, 
+                #fff 49%, #fff 51%, 
+                #333 51%, #333 100%);
+            background-size: 100% 40px;
+            animation: roadMove 0.5s linear infinite;
+        }
+
+        .car {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 120px;
+            background: linear-gradient(to bottom, #ff6b35, #f7931e);
+            border-radius: 10px 10px 5px 5px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: left 0.1s ease;
+        }
+
+        .car::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 30px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+        }
+
+        .car::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 10px;
+            width: 15px;
+            height: 15px;
+            background: #333;
+            border-radius: 50%;
+            box-shadow: 25px 0 #333;
+        }
+
+        .obstacle {
+            position: absolute;
+            width: 50px;
+            height: 100px;
+            background: linear-gradient(to bottom, #e74c3c, #c0392b);
+            border-radius: 8px;
+            top: -100px;
+            animation: obstacleMove 3s linear infinite;
+        }
+
+        @keyframes roadMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 40px; }
+        }
+
+        @keyframes obstacleMove {
+            0% { top: -100px; }
+            100% { top: 500px; }
+        }
+
+        .game-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .control-btn {
+            background: linear-gradient(45deg, #2c3e50, #3498db);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(52, 152, 219, 0.4);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .stat-item {
+            background: rgba(255, 107, 53, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 107, 53, 0.3);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #ff6b35;
+        }
+
+        /* Features Section */
+        .features {
+            padding: 80px 0;
+            background: linear-gradient(135deg, #16213e, #0f3460);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-top: 50px;
+        }
+
+        .feature-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(255, 107, 53, 0.2);
+            border-color: rgba(255, 107, 53, 0.5);
+        }
+
+        .feature-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(45deg, #ff6b35, #f7931e);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 2rem;
+        }
+
+        .leaderboard {
+            background: rgba(0,0,0,0.8);
+            padding: 60px 0;
+        }
+
+        .leaderboard-table {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 30px;
+        }
+
+        .leaderboard-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .leaderboard-table th,
+        .leaderboard-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .leaderboard-table th {
+            background: linear-gradient(45deg, #ff6b35, #f7931e);
+            font-weight: bold;
+        }
+
+        .leaderboard-table tr:hover {
+            background: rgba(255, 107, 53, 0.1);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero-content h1 {
+                font-size: 3rem;
+            }
+            
+            .game-canvas {
+                height: 400px;
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .floating-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #ff6b35;
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px) rotate(0deg);
+                opacity: 1;
+            }
+            50% {
+                transform: translateY(-20px) rotate(180deg);
+                opacity: 0.5;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-particles"></div>
+
+    <header>
+        <div class="hero-content">
+            <h1>RACING CHAMPIONSHIP</h1>
+            <p>Experience the ultimate adrenaline rush in high-speed racing</p>
+            <button class="cta-button" onclick="scrollToGame()">START RACING</button>
+        </div>
+    </header>
+
+    <section class="game-section" id="game">
+        <div class="container">
+            <div class="game-container">
+                <div class="game-canvas" id="gameCanvas">
+                    <div class="road"></div>
+                    <div class="car" id="playerCar"></div>
+                </div>
+                
+                <div class="game-controls">
+                    <button class="control-btn" onclick="startGame()">START</button>
+                    <button class="control-btn" onclick="pauseGame()">PAUSE</button>
+                    <button class="control-btn" onclick="resetGame()">RESET</button>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="speed">0</div>
+                        <div>Speed (km/h)</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="score">0</div>
+                        <div>Score</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="level">1</div>
+                        <div>Level</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="features">
+        <div class="container">
+            <h2 style="text-align: center; font-size: 3rem; margin-bottom: 20px;">Game Features</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🏎️</div>
+                    <h3>High-Speed Racing</h3>
+                    <p>Experience heart-pounding speed with realistic physics and smooth controls that respond to every move.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🏆</div>
+                    <h3>Championship Mode</h3>
+                    <p>Compete in multiple levels with increasing difficulty and unlock new challenges as you progress.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎮</div>
+                    <h3>Intuitive Controls</h3>
+                    <p>Simple yet responsive keyboard controls make it easy for anyone to jump in and start racing.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="leaderboard">
+        <div class="container">
+            <h2 style="text-align: center; font-size: 3rem; margin-bottom: 20px;">Leaderboard</h2>
+            <div class="leaderboard-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Player</th>
+                            <th>Score</th>
+                            <th>Level Reached</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboardBody">
+                        <tr><td>1</td><td>SpeedDemon</td><td>15,420</td><td>8</td></tr>
+                        <tr><td>2</td><td>RacingPro</td><td>12,380</td><td>7</td></tr>
+                        <tr><td>3</td><td>FastLane</td><td>9,650</td><td>6</td></tr>
+                        <tr><td>4</td><td>TurboChamp</td><td>8,200</td><td>5</td></tr>
+                        <tr><td>5</td><td>NitroRacer</td><td>7,100</td><td>5</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Game Variables
+        let gameState = {
+            isRunning: false,
+            isPaused: false,
+            score: 0,
+            speed: 0,
+            level: 1,
+            obstacles: [],
+            keys: {},
+            carPosition: 0
+        };
+
+        const canvas = document.getElementById('gameCanvas');
+        const car = document.getElementById('playerCar');
+        let animationFrame;
+
+        // Create floating particles
+        function createParticles() {
+            const particlesContainer = document.querySelector('.floating-particles');
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.animationDuration = (Math.random() * 3 + 3) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Scroll to game section
+        function scrollToGame() {
+            document.getElementById('game').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Game Functions
+        function startGame() {
+            if (!gameState.isRunning) {
+                gameState.isRunning = true;
+                gameState.isPaused = false;
+                gameLoop();
+            }
+        }
+
+        function pauseGame() {
+            gameState.isPaused = !gameState.isPaused;
+            if (!gameState.isPaused && gameState.isRunning) {
+                gameLoop();
+            }
+        }
+
+        function resetGame() {
+            gameState = {
+                isRunning: false,
+                isPaused: false,
+                score: 0,
+                speed: 0,
+                level: 1,
+                obstacles: [],
+                keys: {},
+                carPosition: 0
+            };
+            updateStats();
+            clearObstacles();
+            if (animationFrame) {
+                cancelAnimationFrame(animationFrame);
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('speed').textContent = gameState.speed;
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('level').textContent = gameState.level;
+        }
+
+        function createObstacle() {
+            if (Math.random() < 0.02) {
+                const obstacle = document.createElement('div');
+                obstacle.className = 'obstacle';
+                obstacle.style.left = (Math.random() * 150 + 25) + 'px';
+                canvas.appendChild(obstacle);
+                gameState.obstacles.push(obstacle);
+            }
+        }
+
+        function updateObstacles() {
+            gameState.obstacles.forEach((obstacle, index) => {
+                const currentTop = parseInt(obstacle.style.top) || -100;
+                obstacle.style.top = (currentTop + 5) + 'px';
+                
+                if (currentTop > 500) {
+                    obstacle.remove();
+                    gameState.obstacles.splice(index, 1);
+                    gameState.score += 10;
+                }
+            });
+        }
+
+        function clearObstacles() {
+            gameState.obstacles.forEach(obstacle => obstacle.remove());
+            gameState.obstacles = [];
+        }
+
+        function gameLoop() {
+            if (!gameState.isRunning || gameState.isPaused) return;
+
+            gameState.speed = Math.min(120 + gameState.level * 10, 200);
+            gameState.score += 1;
+            
+            if (gameState.score > 0 && gameState.score % 500 === 0) {
+                gameState.level++;
+            }
+
+            createObstacle();
+            updateObstacles();
+            updateStats();
+
+            animationFrame = requestAnimationFrame(gameLoop);
+        }
+
+        // Keyboard Controls
+        document.addEventListener('keydown', (e) => {
+            gameState.keys[e.key] = true;
+            
+            if (gameState.isRunning && !gameState.isPaused) {
+                if (e.key === 'ArrowLeft' && gameState.carPosition > -50) {
+                    gameState.carPosition -= 10;
+                    car.style.left = `calc(50% + ${gameState.carPosition}px)`;
+                }
+                if (e.key === 'ArrowRight' && gameState.carPosition < 50) {
+                    gameState.carPosition += 10;
+                    car.style.left = `calc(50% + ${gameState.carPosition}px)`;
+                }
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            gameState.keys[e.key] = false;
+        });
+
+        // Initialize
+        createParticles();
+        updateStats();
+
+        // Add some dynamic effects
+        setInterval(() => {
+            if (gameState.isRunning) {
+                const road = document.querySelector('.road');
+                road.style.animationDuration = (0.6 - gameState.level * 0.05) + 's';
+            }
+        }, 100);
+    </script>
+</body>
+</html>
